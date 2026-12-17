@@ -1,17 +1,28 @@
-
+import "dotenv/config";
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import connectDB from "./config/db.js";
 import analysisRoutes from "./routes/analysisRoutes.js";
 
-dotenv.config();
-
 const app = express();
 
-app.use(cors({
-  origin: process.env.CLIENT_URL || "http://localhost:5173"
-}));
+const allowedOrigins = [
+  "http://localhost:5173",
+  process.env.CLIENT_URL?.replace(/\/$/, ""),
+].filter(Boolean);
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS: " + origin));
+      }
+    },
+    credentials: true,
+  })
+);
 
 app.use(express.json());
 
@@ -26,7 +37,7 @@ app.use((error, req, res, next) => {
   console.error(error);
 
   res.status(400).json({
-    message: error.message || "Something went wrong"
+    message: error.message || "Something went wrong",
   });
 });
 
